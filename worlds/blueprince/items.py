@@ -9,6 +9,7 @@ from .data_rooms import rooms, core_rooms, classrooms
 from .data_items import *
 from .constants import *
 from . import data_rooms
+from .name_translations import get_translations
 
 from BaseClasses import Item, ItemClassification
 
@@ -185,6 +186,26 @@ DEFAULT_ITEM_CLASSIFICATIONS = (
 
 class BluePrinceItem(Item):
     game = "Blue Prince"
+
+    @property
+    def spoiler_name(self) -> str:
+        return get_translations().public("item", self.name)
+
+    @property
+    def hint_text(self) -> str:
+        return self.spoiler_name.replace("_", " ").replace("-", " ")
+
+    @property
+    def pedestal_hint_text(self) -> str:
+        return self.hint_text
+
+    def __repr__(self) -> str:
+        if self.location and self.location.parent_region and self.location.parent_region.multiworld:
+            multiworld = self.location.parent_region.multiworld
+            if multiworld.players == 1:
+                return self.spoiler_name
+            return f"{self.spoiler_name} ({multiworld.get_player_name(self.player)})"
+        return f"{self.spoiler_name} (Player {self.player})"
 
 
 def get_random_filler_item_name(world: BluePrinceWorld) -> str:

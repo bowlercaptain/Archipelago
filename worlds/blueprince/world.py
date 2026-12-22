@@ -1,4 +1,5 @@
 from collections.abc import Mapping
+import sys
 from typing import Any, List, Set, ClassVar
 import warnings
 from typing import Any, List, Set, ClassVar
@@ -6,10 +7,12 @@ import warnings
 
 # Imports of base Archipelago modules must be absolute.
 from BaseClasses import Item, Location
+from NetUtils import GamesPackage
 from worlds.AutoWorld import World
 
 from Options import OptionError
 from .constants import CAMPSITE, ITEMS_BY_GROUPS, LOCATIONS_BY_GROUPS
+from .name_translations import get_translations
 # Imports of your world's files must be relative.
 from . import items, locations, regions, rules, web_world
 from . import (
@@ -58,6 +61,33 @@ class BluePrinceWorld(World):
     # "soft"/"glitched" location access fake item for UT
     glitches_item_name = "Does it never end?"
 
+    @classmethod
+    def get_data_package_data(cls) -> GamesPackage:
+        from worlds.AutoWorld import data_package_checksum
+
+        if "--write" in sys.argv:
+            # The generator must load even when new names are not in the table yet.
+            return super().get_data_package_data()
+        translations = get_translations()
+        package = super().get_data_package_data()
+        package["item_name_to_id"] = {
+            translations.item_names[name]: address for name, address in cls.item_name_to_id.items()
+        }
+        package["location_name_to_id"] = {
+            translations.location_names[name]: address for name, address in cls.location_name_to_id.items()
+        }
+        package["item_name_groups"] = {
+            group: sorted({translations.item_names.get(name, name) for name in members})
+            for group, members in cls.item_name_groups.items()
+        }
+        package["location_name_groups"] = {
+            group: sorted({translations.location_names.get(name, name) for name in members})
+            for group, members in cls.location_name_groups.items()
+        }
+        package.pop("checksum")
+        package["checksum"] = data_package_checksum(package)
+        return package
+
     # This defines the map page file locations for ut
     # tracker_world: ClassVar[dict[str, Any]] = {
     #     "map_page_folder": "tracker",
@@ -73,6 +103,9 @@ class BluePrinceWorld(World):
 
     # validate settings early in the generation process
     def generate_early(self) -> None:
+        self.shop_item_prices = rules._get_cost_lookup()
+        self.morajai_box_color_codes = {}
+        self.dares = set()
         if sum(self.options.filler_item_distribution.value.values()) == 0:
             raise OptionError("Filler item distribution cannot be empty or have 0 total weight.")
 
@@ -149,6 +182,11 @@ class BluePrinceWorld(World):
         slot_data["mora_jai_box_color_codes"] = self.morajai_box_color_codes
         slot_data["dares"] = self.dares
         slot_data["world_version"] = self.world_version
+        translations = get_translations()
+        slot_data["item_name_translations"] = {
+            public: name for name, public in translations.changed("item").items()
+        }
+        slot_data["location_name_translations"] = translations.changed("location")
         return slot_data
 
     # This is for Universal Tracker

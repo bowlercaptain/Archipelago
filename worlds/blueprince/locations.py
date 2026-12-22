@@ -19,6 +19,7 @@ from .data_rooms import rooms, blue_rooms, core_rooms
 from .data_items import armory_items
 from .data_other_locations import locations, keys, floorplans, shop_items, trophies, sanctum_keys, aries_court_mora_jai_boxes, upgrade_disks, workshop_contraptions
 from .items import BluePrinceItem
+from .name_translations import get_translations
 
 if TYPE_CHECKING:
     from .world import BluePrinceWorld
@@ -53,6 +54,22 @@ LOCATION_NAME_TO_ID = (
 
 class BluePrinceLocation(Location):
     game = "Blue Prince"
+
+    @property
+    def spoiler_name(self) -> str:
+        return get_translations().public("location", self.name)
+
+    @property
+    def hint_text(self) -> str:
+        return "at " + self.spoiler_name.replace("_", " ").replace("-", " ")
+
+    def __repr__(self) -> str:
+        if self.parent_region and self.parent_region.multiworld:
+            multiworld = self.parent_region.multiworld
+            if multiworld.players == 1:
+                return self.spoiler_name
+            return f"{self.spoiler_name} ({multiworld.get_player_name(self.player)})"
+        return f"{self.spoiler_name} (Player {self.player})"
 
 def get_location_names_with_ids(location_names: list[str]) -> dict[str, int | None]:
     return {location_name: LOCATION_NAME_TO_ID[location_name] for location_name in location_names}

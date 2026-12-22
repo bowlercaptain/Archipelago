@@ -396,7 +396,9 @@ class MultiWorld():
                      player not in self.groups and self.game[player] == game_name)
 
     def get_name_string_for_object(self, obj: HasNameAndPlayer) -> str:
-        return obj.name if self.players == 1 else f'{obj.name} ({self.get_player_name(obj.player)})'
+        # Worlds can expose a spoiler name without changing the name used by their logic.
+        name = getattr(obj, "spoiler_name", obj.name)
+        return name if self.players == 1 else f'{name} ({self.get_player_name(obj.player)})'
 
     def get_player_name(self, player: int) -> str:
         return self.player_name[player]
@@ -1901,9 +1903,7 @@ class Spoiler:
 
             AutoWorld.call_all(self.multiworld, "write_spoiler", outfile)
 
-            precollected_items = [f"{item.name} ({self.multiworld.get_player_name(item.player)})"
-                                  if self.multiworld.players > 1
-                                  else item.name
+            precollected_items = [self.multiworld.get_name_string_for_object(item)
                                   for item in chain.from_iterable(self.multiworld.precollected_items.values())]
             if precollected_items:
                 outfile.write("\n\nStarting Items:\n\n")
