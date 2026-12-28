@@ -23,15 +23,15 @@ class TestNameTranslations(TestCase):
         self.assertLess(len(self.table), 400)
         self.assertEqual(len({key for key in self.table if key[0] == "location" and
                               key[1].startswith("Locked Trunk - ")}), 0)
-        self.assertEqual(translations.item_names["Ballroom"], "Ballroom")
-        self.assertEqual(translations.item_names["Bedroom"], "Bedroom")
-        self.assertEqual(translations.item_names["Billiard Room"], "Billiard Room")
+        self.assertEqual(translations.item_names["Ballroom"], "Back and Forth")
+        self.assertEqual(translations.item_names["Bedroom"], "Step Agnostic")
+        self.assertEqual(translations.item_names["Billiard Room"], "Precise Game")
         self.assertEqual(translations.item_names["BROKEN LEVER"], "Snapped Stick")
         self.assertEqual(translations.item_names["LUNCH BOX"], "Midday Meal")
-        self.assertEqual(translations.item_names["Lunch Box"], "Midday Meal (Gift Shop)")
+        self.assertEqual(translations.item_names["Lunch Box"], "Lunch Box")
         self.assertEqual(translations.location_names["Locked Trunk - Entrance Hall - 1"],
-                         "Locked Trunk - Entrance Hall - 1")
-        self.assertEqual(translations.location_names["First Draft - Garage"], "Visit Garage")
+                         "Storage In The Beginning 1")
+        self.assertEqual(translations.location_names["First Draft - Garage"], "Visit Side Job")
 
     def test_blank_public_entries_retain_original_strings(self):
         table = {("item", "Garage"): "", ("item", "2 Gold"): "", ("text", "Gold"): "",
@@ -51,6 +51,7 @@ class TestNameTranslations(TestCase):
         self.table["text", "Gold"] = "Coins"
         self.table["item", "Entrance Hall"] = "Lobby"
         self.table["pattern", "Upgrade Disk - {name}"] = ""
+        self.table["pattern", "VAULT KEY {number}"] = "Vault Key {number}"
         translations = NameTranslations(ITEM_NAME_TO_ID, LOCATION_NAME_TO_ID, self.table)
         self.assertEqual(translations.item_names["Garage"], "Workshop Annex")
         self.assertEqual(translations.item_names["UPGRADE DISK GARAGE"], "Expansion Workshop Annex")
@@ -68,6 +69,8 @@ class TestNameTranslations(TestCase):
         self.table["item", "History of Orindia (1st ed.)"] = "Ancient Chronicle"
         self.table["item", "VAULT KEY 149"] = "Ancient Vault Key"
         self.table["location", "First Draft - Garage"] = "Special Draft"
+        self.table["pattern", "Bookshop - {name}"] = "Bookshop - {name}"
+        self.table["pattern", "Floorplan - {name}"] = "Floorplan - {name}"
         translations = NameTranslations(ITEM_NAME_TO_ID, LOCATION_NAME_TO_ID, self.table)
         self.assertEqual(translations.location_names["Cursed Coffers"], "Cursed Cache")
         self.assertEqual(translations.location_names["Floorplan - Kennel"], "Floorplan - Hound House")
@@ -113,18 +116,18 @@ class TestNameTranslations(TestCase):
 
     def test_public_data_package_keeps_ids_and_internal_names(self):
         package = BluePrinceWorld.get_data_package_data()
-        self.assertEqual(package["item_name_to_id"]["Garage"], ITEM_NAME_TO_ID["Garage"])
-        self.assertEqual(package["location_name_to_id"]["Locked Trunk - Entrance Hall - 1"],
+        self.assertEqual(package["item_name_to_id"]["Side Job"], ITEM_NAME_TO_ID["Garage"])
+        self.assertEqual(package["location_name_to_id"]["Storage In The Beginning 1"],
                          LOCATION_NAME_TO_ID["Locked Trunk - Entrance Hall - 1"])
         self.assertEqual(package["item_name_to_id"]["Snapped Stick"], ITEM_NAME_TO_ID["BROKEN LEVER"])
-        self.assertEqual(package["location_name_to_id"]["Visit Garage"], LOCATION_NAME_TO_ID["First Draft - Garage"])
+        self.assertEqual(package["location_name_to_id"]["Visit Side Job"], LOCATION_NAME_TO_ID["First Draft - Garage"])
         self.assertEqual(set(package["item_name_groups"]["Everything"]), set(get_translations().item_names.values()))
         self.assertEqual(set(package["location_name_groups"]["Everywhere"]),
                          set(get_translations().location_names.values()))
         self.table["item", "Garage"] = "Workshop Annex"
         self.table["item", "Entrance Hall"] = "Lobby"
         self.table["pattern", "First Draft - {name}"] = ""
-        self.table["pattern", "Locked Trunk - {name} - {number}"] = ""
+        self.table["pattern", "Locked Trunk - {name} - {number}"] = "Locked Trunk - {name} - {number}"
         translations = NameTranslations(ITEM_NAME_TO_ID, LOCATION_NAME_TO_ID, self.table)
         from unittest.mock import patch
         with patch("worlds.blueprince.world.get_translations", return_value=translations):
@@ -132,8 +135,8 @@ class TestNameTranslations(TestCase):
         self.assertEqual(package["item_name_to_id"]["Workshop Annex"], ITEM_NAME_TO_ID["Garage"])
         self.assertEqual(package["location_name_to_id"]["Locked Trunk - Lobby - 1"],
                          LOCATION_NAME_TO_ID["Locked Trunk - Entrance Hall - 1"])
-        self.assertNotIn("Garage", package["item_name_to_id"])
-        self.assertNotIn("Locked Trunk - Entrance Hall - 1", package["location_name_to_id"])
+        self.assertNotIn("Side Job", package["item_name_to_id"])
+        self.assertNotIn("Storage In The Beginning 1", package["location_name_to_id"])
 
     def test_spoiler_and_hint_names_follow_translations(self):
         self.table["item", "Garage"] = "Workshop Annex"
@@ -172,7 +175,7 @@ class TestNameTranslations(TestCase):
         self.assertEqual(data["item_name_translations"]["Workshop Annex"], "Garage")
         self.assertEqual(data["location_name_translations"]["First Draft - Garage"], "Special Draft")
         self.assertNotIn("Vault", data["item_name_translations"])
-        self.assertEqual(data["location_name_translations"]["First Draft - Vault"], "Visit Vault")
+        self.assertEqual(data["location_name_translations"]["First Draft - Vault"], "Visit Secure Storage")
         self.assertEqual(data["starting_rooms"], ["Garage"])
         self.assertEqual(data["shop_item_prices"], {"First Pickup - Garage": 2})
 

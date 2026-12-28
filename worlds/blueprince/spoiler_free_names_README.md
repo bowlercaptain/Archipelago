@@ -33,8 +33,8 @@ rules when it loads. Save the file as UTF-8 CSV and restart generation or the
 server after editing.
 
 `LUNCH BOX` and `Lunch Box` are separate registered items, so their public
-names must differ: `Midday Meal` is the in-game item and `Midday Meal (Gift
-Shop)` is the separate Gift Shop item.
+names must differ: `Midday Meal` is the implemented in-game item and `Lunch
+Box` keeps its original name for the separate, unimplemented Gift Shop item.
 
 The APWorld publishes the translated names in its data package, including chat
 and network hints; spoiler and in-world hint text also use the public names.
